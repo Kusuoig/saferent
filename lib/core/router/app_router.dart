@@ -37,20 +37,25 @@ class RouterNotifier extends ChangeNotifier {
   String? redirect(BuildContext context, GoRouterState state) {
     final authState = _ref.read(authStateProvider);
 
-    if (authState.isLoading) return null;
+    if (authState.isLoading) {
+      return null;
+    }
 
     final isAuth = authState.hasValue && authState.value != null;
+    final isSplash = state.matchedLocation == '/splash';
     final isAuthRoute =
         state.matchedLocation == '/login' ||
         state.matchedLocation == '/register' ||
         state.matchedLocation == '/forgot-password' ||
-        state.matchedLocation == '/splash';
+        isSplash;
 
+    // Removemos la redirección automática desde el Splash para permitir que termine la animación
+    // El SplashPage se encargará de hacer push a la ruta correcta cuando termine.
     if (!isAuth && !isAuthRoute) {
       return '/login';
     }
 
-    if (isAuth && isAuthRoute) {
+    if (isAuth && isAuthRoute && !isSplash) {
       return '/home/explore';
     }
 

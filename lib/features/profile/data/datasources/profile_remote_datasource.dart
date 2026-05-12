@@ -22,7 +22,27 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
           .from('profiles')
           .select()
           .eq('id', userId)
-          .single();
+          .maybeSingle();
+
+      if (response == null) {
+        // El perfil no existe (posible falta de trigger), intentamos crearlo
+        final user = supabase.auth.currentUser;
+        if (user != null && user.id == userId) {
+          final newProfile = {
+            'id': user.id,
+            'full_name': user.userMetadata?['full_name'] ?? 'Usuario',
+            'username': user.userMetadata?['username'] ?? 'user_${user.id.substring(0, 5)}',
+          };
+          await supabase.from('profiles').insert(newProfile);
+          newProfile['email'] = user.email;
+          return UserModel.fromJson(newProfile);
+        } else {
+          throw const ServerFailure('Profile not found');
+        }
+      }
+
+      final email = supabase.auth.currentUser?.id == userId ? supabase.auth.currentUser?.email : null;
+      if (email != null) response['email'] = email;
 
       return UserModel.fromJson(response);
     } on PostgrestException catch (e) {

@@ -70,7 +70,7 @@ class _RentalsList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = Theme.of(context).extension<SafeRentColors>()!;
-    final rentalsState = ref.watch(provider);
+    final AsyncValue<List<RentalEntity>> rentalsState = ref.watch(provider);
 
     return rentalsState.when(
       data: (rentals) {

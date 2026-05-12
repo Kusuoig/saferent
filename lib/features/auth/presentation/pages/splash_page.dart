@@ -1,20 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/saferent_colors.dart';
+import '../providers/auth_providers.dart';
 
-class SplashPage extends StatefulWidget {
+class SplashPage extends ConsumerStatefulWidget {
   const SplashPage({super.key});
 
   @override
-  State<SplashPage> createState() => _SplashPageState();
+  ConsumerState<SplashPage> createState() => _SplashPageState();
 }
 
-class _SplashPageState extends State<SplashPage>
+class _SplashPageState extends ConsumerState<SplashPage>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _fadeAnimation;
   late Animation<double> _scaleAnimation;
+
+  bool _animationDone = false;
 
   @override
   void initState() {
@@ -38,9 +42,24 @@ class _SplashPageState extends State<SplashPage>
 
     Future.delayed(const Duration(milliseconds: 2500), () {
       if (mounted) {
-        context.go('/login');
+        setState(() {
+          _animationDone = true;
+        });
+        _navigateIfReady();
       }
     });
+  }
+
+  void _navigateIfReady() {
+    if (!_animationDone) return;
+    final authState = ref.read(authStateProvider);
+    if (authState.isLoading) return;
+    
+    if (authState.hasValue && authState.value != null) {
+      context.go('/home/explore');
+    } else {
+      context.go('/login');
+    }
   }
 
   @override
@@ -51,6 +70,12 @@ class _SplashPageState extends State<SplashPage>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(authStateProvider, (previous, next) {
+      if (!next.isLoading) {
+        _navigateIfReady();
+      }
+    });
+
     final colors = Theme.of(context).extension<SafeRentColors>()!;
     final textTheme = Theme.of(context).textTheme;
 

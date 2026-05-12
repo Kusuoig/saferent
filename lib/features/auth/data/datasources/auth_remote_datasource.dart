@@ -63,6 +63,14 @@ class AuthRemoteDatasourceImpl implements AuthRemoteDatasource {
     }
 
     try {
+      // Intenta insertar manualmente el perfil en caso de que no exista trigger en Supabase
+      await supabaseClient.from('profiles').upsert({
+        'id': response.user!.id,
+        'full_name': fullName,
+        'username': username,
+        'avatar_url': null,
+      });
+
       final profileData = await supabaseClient
           .from('profiles')
           .select()
@@ -72,7 +80,7 @@ class AuthRemoteDatasourceImpl implements AuthRemoteDatasource {
       profileData['email'] = response.user!.email;
       return UserModel.fromJson(profileData);
     } catch (_) {
-      // Si el trigger falla o demora, retornamos datos básicos
+      // Si todo falla, retornamos datos básicos
       return UserModel(
         id: response.user!.id,
         email: response.user!.email,
